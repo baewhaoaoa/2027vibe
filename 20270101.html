@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LunchPick - 원클릭 점심 메뉴 룰렛 & 한 줄 평 기록장</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #191f28;
+      --muted: #6b7684;
+      --border: #e5e8eb;
+      --primary: #3182f6;
+      --primary-hover: #1b64da;
+      --primary-soft: #e8f3ff;
+      --danger: #e53935;
+      --danger-soft: #ffebee;
+      --star: #f59e0b;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      line-height: 1.5;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      padding: 6px 2px 2px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .result-box {
+      min-height: 96px;
+      border-radius: 14px;
+      background: #f9fafb;
+      border: 1px dashed #d1d6db;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      margin-bottom: 12px;
+      text-align: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .result-box.spinning {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      border-style: solid;
+    }
+
+    .result-box.done {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      border-style: solid;
+    }
+
+    .result-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .result-menu {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .result-box.done .result-menu {
+      color: var(--primary-hover);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 14px;
+      color: var(--text);
+      min-height: 32px;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .last-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      min-height: 44px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s, transform 0.05s;
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+      padding: 0 16px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #f2f4f6;
+      color: var(--text);
+      padding: 0 14px;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e5e8eb;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text);
+      background: #ffffff;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--primary);
+    }
+
+    .helper-msg {
+      min-height: 18px;
+      margin: 6px 2px 0;
+      font-size: 12px;
+      color: var(--danger);
+    }
+
+    .helper-msg.ok {
+      color: var(--primary-hover);
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px 4px 12px;
+      border-radius: 999px;
+      background: #f2f4f6;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .chip-del {
+      min-height: 28px;
+      min-width: 28px;
+      padding: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chip-del:hover {
+      background: #e5e8eb;
+      color: var(--danger);
+    }
+
+    .empty-state {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      padding: 14px 8px;
+      background: #f9fafb;
+      border-radius: 12px;
+    }
+
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .rating-group {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .rating-btn {
+      min-height: 44px;
+      background: #f2f4f6;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      border-radius: 10px;
+    }
+
+    .rating-btn.active {
+      background: #fff7e6;
+      color: #b45309;
+      border-color: var(--star);
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .log-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      background: #ffffff;
+    }
+
+    .log-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .log-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .log-menu {
+      font-size: 15px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .log-stars {
+      font-size: 13px;
+      color: var(--star);
+      letter-spacing: 0.5px;
+    }
+
+    .log-date {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .log-note {
+      margin: 2px 0 0;
+      font-size: 14px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .log-del {
+      min-height: 44px;
+      min-width: 48px;
+      padding: 0 10px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .log-del:hover {
+      background: #ffcdd2;
+    }
+
+    .storage-warn {
+      display: none;
+      font-size: 12px;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>LunchPick</h1>
+      <p>원클릭 점심 메뉴 룰렛 &amp; 한 줄 평 기록장</p>
+    </header>
+
+    <div id="storageWarn" class="storage-warn" role="alert">
+      현재 환경에서 브라우저 저장소(localStorage)를 사용할 수 없어, 창을 닫으면 변경 내용이 유지되지 않습니다.
+    </div>
+
+    <section class="card" aria-label="점심 메뉴 룰렛">
+      <h2 class="card-title">오늘 뭐 먹지?</h2>
+      <div id="resultBox" class="result-box" aria-live="polite">
+        <span id="resultLabel" class="result-label">버튼을 눌러 점심 메뉴를 뽑아 보세요</span>
+        <strong id="resultMenu" class="result-menu">준비 완료</strong>
+      </div>
+      <div class="checkbox-row">
+        <label class="checkbox-label" for="excludeLast">
+          <input type="checkbox" id="excludeLast" checked />
+          <span>직전 메뉴 제외</span>
+        </label>
+        <span id="lastHint" class="last-hint">직전 메뉴: 없음</span>
+      </div>
+      <button id="pickBtn" class="btn-primary" type="button">오늘 메뉴 뽑기</button>
+    </section>
+
+    <section class="card" aria-label="후보 메뉴 관리">
+      <h2 class="card-title">
+        <span>후보 메뉴</span>
+        <span id="menuCount" class="badge">0개</span>
+      </h2>
+      <form id="menuForm" class="input-row" novalidate>
+        <input id="menuInput" type="text" maxlength="20" placeholder="메뉴 입력 (예: 마라탕)" aria-label="추가할 메뉴 이름" />
+        <button class="btn-secondary" type="submit">추가</button>
+      </form>
+      <div id="menuMsg" class="helper-msg" aria-live="polite"></div>
+      <div id="chipList" class="chip-list"></div>
+    </section>
+
+    <section class="card" aria-label="한 줄 평 기록장">
+      <h2 class="card-title">
+        <span>한 줄 평 기록</span>
+        <span id="logCount" class="badge">0건</span>
+      </h2>
+      <form id="logForm" class="form-grid" novalidate>
+        <div class="field">
+          <label for="logMenuInput"><span>먹은 메뉴</span></label>
+          <input id="logMenuInput" type="text" maxlength="20" placeholder="메뉴를 뽑거나 직접 입력하세요" />
+        </div>
+        <div class="field">
+          <label><span>별점</span><span id="ratingText">5점</span></label>
+          <div id="ratingGroup" class="rating-group" role="group" aria-label="별점 선택">
+            <button type="button" class="rating-btn" data-score="1">1점</button>
+            <button type="button" class="rating-btn" data-score="2">2점</button>
+            <button type="button" class="rating-btn" data-score="3">3점</button>
+            <button type="button" class="rating-btn" data-score="4">4점</button>
+            <button type="button" class="rating-btn active" data-score="5">5점</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="logNoteInput"><span>한 줄 평</span><span id="noteCount">0 / 40자</span></label>
+          <input id="logNoteInput" type="text" maxlength="40" placeholder="예: 국물이 진해서 든든했어요" />
+        </div>
+        <button class="btn-primary" type="submit">기록 저장</button>
+        <div id="logMsg" class="helper-msg" aria-live="polite"></div>
+      </form>
+
+      <div id="logList" class="log-list"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const KEYS = {
+        menus: "lunchpick_menus_v1",
+        logs: "lunchpick_logs_v1",
+        last: "lunchpick_last_v1"
+      };
+
+      const DEFAULT_MENUS = [
+        "김치찌개",
+        "제육볶음",
+        "국밥",
+        "돈가스",
+        "비빔밥",
+        "칼국수",
+        "쌀국수",
+        "초밥",
+        "짜장면",
+        "샐러드"
+      ];
+
+      const SPIN_DURATION_MS = 800;
+      const SPIN_INTERVAL_MS = 60;
+      const MAX_NOTE_LEN = 40;
+
+      const el = {
+        storageWarn: document.getElementById("storageWarn"),
+        resultBox: document.getElementById("resultBox"),
+        resultLabel: document.getElementById("resultLabel"),
+        resultMenu: document.getElementById("resultMenu"),
+        excludeLast: document.getElementById("excludeLast"),
+        lastHint: document.getElementById("lastHint"),
+        pickBtn: document.getElementById("pickBtn"),
+        menuCount: document.getElementById("menuCount"),
+        menuForm: document.getElementById("menuForm"),
+        menuInput: document.getElementById("menuInput"),
+        menuMsg: document.getElementById("menuMsg"),
+        chipList: document.getElementById("chipList"),
+        logCount: document.getElementById("logCount"),
+        logForm: document.getElementById("logForm"),
+        logMenuInput: document.getElementById("logMenuInput"),
+        ratingGroup: document.getElementById("ratingGroup"),
+        ratingText: document.getElementById("ratingText"),
+        logNoteInput: document.getElementById("logNoteInput"),
+        noteCount: document.getElementById("noteCount"),
+        logMsg: document.getElementById("logMsg"),
+        logList: document.getElementById("logList")
+      };
+
+      let storageAvailable = true;
+      let isSpinning = false;
+      let selectedScore = 5;
+
+      function readStorage(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          if (raw === null) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed;
+        } catch (err) {
+          if (err && (err.name === "SecurityError" || err.name === "QuotaExceededError")) {
+            storageAvailable = false;
+          }
+          return fallback;
+        }
+      }
+
+      function writeStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (err) {
+          storageAvailable = false;
+          el.storageWarn.style.display = "block";
+          return false;
+        }
+      }
+
+      function checkStorageAvailability() {
+        try {
+          const testKey = "__lunchpick_test__";
+          window.localStorage.setItem(testKey, "1");
+          window.localStorage.removeItem(testKey);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function loadMenus() {
+        const saved = readStorage(KEYS.menus, null);
+        if (Array.isArray(saved)) {
+          return saved
+            .filter(function (item) {
+              return typeof item === "string" && item.trim().length > 0;
+            })
+            .map(function (item) {
+              return item.trim();
+            });
+        }
+        const defaults = DEFAULT_MENUS.slice();
+        if (storageAvailable) {
+          writeStorage(KEYS.menus, defaults);
+        }
+        return defaults;
+      }
+
+      function loadLogs() {
+        const saved = readStorage(KEYS.logs, []);
+        if (!Array.isArray(saved)) return [];
+        return saved.filter(function (item) {
+          return (
+            item &&
+            typeof item === "object" &&
+            typeof item.menu === "string" &&
+            typeof item.note === "string" &&
+            typeof item.score === "number"
+          );
+        });
+      }
+
+      function loadLast() {
+        const saved = readStorage(KEYS.last, "");
+        return typeof saved === "string" ? saved : "";
+      }
+
+      storageAvailable = checkStorageAvailability();
+      if (!storageAvailable) {
+        el.storageWarn.style.display = "block";
+      }
+
+      let menus = loadMenus();
+      let logs = loadLogs();
+      let lastMenu = loadLast();
+
+      function showMessage(target, text, isOk) {
+        target.textContent = text;
+        target.classList.toggle("ok", Boolean(isOk));
+      }
+
+      function formatDate(isoString) {
+        const d = isoString ? new Date(isoString) : new Date();
+        if (Number.isNaN(d.getTime())) return "";
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return y + "-" + m + "-" + day + " " + hh + ":" + mm;
+      }
+
+      function renderLastHint() {
+        el.lastHint.textContent = lastMenu ? "직전 메뉴: " + lastMenu : "직전 메뉴: 없음";
+      }
+
+      function renderMenus() {
+        el.menuCount.textContent = menus.length + "개";
+        el.chipList.innerHTML = "";
+
+        if (menus.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.style.width = "100%";
+          empty.textContent = "등록된 후보 메뉴가 없습니다. 메뉴를 추가해 주세요.";
+          el.chipList.appendChild(empty);
+          return;
+        }
+
+        menus.forEach(function (menu, idx) {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+
+          const label = document.createElement("span");
+          label.textContent = menu;
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "chip-del";
+          delBtn.textContent = "×";
+          delBtn.setAttribute("aria-label", menu + " 삭제");
+          delBtn.addEventListener("click", function () {
+            deleteMenu(idx);
+          });
+
+          chip.appendChild(label);
+          chip.appendChild(delBtn);
+          el.chipList.appendChild(chip);
+        });
+      }
+
+      function renderLogs() {
+        el.logCount.textContent = logs.length + "건";
+        el.logList.innerHTML = "";
+
+        if (logs.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "아직 저장된 한 줄 평이 없습니다.";
+          el.logList.appendChild(empty);
+          return;
+        }
+
+        logs.forEach(function (entry) {
+          const item = document.createElement("article");
+          item.className = "log-item";
+
+          const main = document.createElement("div");
+          main.className = "log-main";
+
+          const top = document.createElement("div");
+          top.className = "log-top";
+
+          const menuSpan = document.createElement("span");
+          menuSpan.className = "log-menu";
+          menuSpan.textContent = entry.menu;
+
+          const score = Math.min(5, Math.max(1, Math.round(entry.score)));
+          const starsSpan = document.createElement("span");
+          starsSpan.className = "log-stars";
+          starsSpan.textContent = "★".repeat(score) + "☆".repeat(5 - score);
+
+          const dateSpan = document.createElement("span");
+          dateSpan.className = "log-date";
+          dateSpan.textContent = formatDate(entry.createdAt);
+
+          top.appendChild(menuSpan);
+          top.appendChild(starsSpan);
+          top.appendChild(dateSpan);
+
+          const noteP = document.createElement("p");
+          noteP.className = "log-note";
+          noteP.textContent = entry.note;
+
+          main.appendChild(top);
+          main.appendChild(noteP);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "log-del";
+          delBtn.textContent = "삭제";
+          delBtn.setAttribute("aria-label", entry.menu + " 기록 삭제");
+          delBtn.addEventListener("click", function () {
+            deleteLog(entry.id);
+          });
+
+          item.appendChild(main);
+          item.appendChild(delBtn);
+          el.logList.appendChild(item);
+        });
+      }
+
+      function renderRatingButtons() {
+        const buttons = el.ratingGroup.querySelectorAll(".rating-btn");
+        buttons.forEach(function (btn) {
+          const score = Number(btn.getAttribute("data-score"));
+          btn.classList.toggle("active", score === selectedScore);
+        });
+        el.ratingText.textContent = selectedScore + "점";
+      }
+
+      function addMenu(rawName) {
+        const name = rawName.trim();
+        if (!name) {
+          showMessage(el.menuMsg, "메뉴 이름을 입력해 주세요.", false);
+          return;
+        }
+        const exists = menus.some(function (m) {
+          return m.toLowerCase() === name.toLowerCase();
+        });
+        if (exists) {
+          showMessage(el.menuMsg, "이미 등록된 메뉴입니다.", false);
+          return;
+        }
+        menus.push(name);
+        writeStorage(KEYS.menus, menus);
+        el.menuInput.value = "";
+        showMessage(el.menuMsg, "'" + name + "' 메뉴를 추가했습니다.", true);
+        renderMenus();
+      }
+
+      function deleteMenu(index) {
+        menus.splice(index, 1);
+        writeStorage(KEYS.menus, menus);
+        showMessage(el.menuMsg, "", true);
+        renderMenus();
+      }
+
+      function getPickCandidates() {
+        if (menus.length === 0) return [];
+        if (!el.excludeLast.checked || menus.length === 1 || !lastMenu) {
+          return menus.slice();
+        }
+        const filtered = menus.filter(function (m) {
+          return m !== lastMenu;
+        });
+        return filtered.length > 0 ? filtered : menus.slice();
+      }
+
+      function pickMenu() {
+        if (isSpinning) return;
+        const candidates = getPickCandidates();
+        if (candidates.length === 0) {
+          el.resultBox.classList.remove("spinning", "done");
+          el.resultLabel.textContent = "후보 메뉴가 없습니다";
+          el.resultMenu.textContent = "메뉴를 추가해 주세요";
+          return;
+        }
+
+        const finalMenu = candidates[Math.floor(Math.random() * candidates.length)];
+        isSpinning = true;
+        el.pickBtn.disabled = true;
+        el.resultBox.classList.remove("done");
+        el.resultBox.classList.add("spinning");
+        el.resultLabel.textContent = "메뉴를 고르는 중...";
+
+        const startTime = Date.now();
+        const timer = window.setInterval(function () {
+          const tempMenu = menus[Math.floor(Math.random() * menus.length)];
+          el.resultMenu.textContent = tempMenu;
+
+          if (Date.now() - startTime >= SPIN_DURATION_MS) {
+            window.clearInterval(timer);
+            isSpinning = false;
+            el.pickBtn.disabled = false;
+            el.resultBox.classList.remove("spinning");
+            el.resultBox.classList.add("done");
+            el.resultLabel.textContent = "오늘의 추천 메뉴";
+            el.resultMenu.textContent = finalMenu;
+
+            lastMenu = finalMenu;
+            writeStorage(KEYS.last, lastMenu);
+            renderLastHint();
+            el.logMenuInput.value = finalMenu;
+          }
+        }, SPIN_INTERVAL_MS);
+      }
+
+      function saveLog(menuRaw, noteRaw, score) {
+        const menu = menuRaw.trim();
+        const note = noteRaw.trim().slice(0, MAX_NOTE_LEN);
+
+        if (!menu) {
+          showMessage(el.logMsg, "먹은 메뉴 이름을 입력해 주세요.", false);
+          return;
+        }
+        if (!note) {
+          showMessage(el.logMsg, "한 줄 평을 입력해 주세요.", false);
+          return;
+        }
+
+        const entry = {
+          id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 7),
+          menu: menu,
+          score: score,
+          note: note,
+          createdAt: new Date().toISOString()
+        };
+
+        logs.unshift(entry);
+        writeStorage(KEYS.logs, logs);
+        el.logNoteInput.value = "";
+        el.noteCount.textContent = "0 / " + MAX_NOTE_LEN + "자";
+        showMessage(el.logMsg, "기록을 저장했습니다.", true);
+        renderLogs();
+      }
+
+      function deleteLog(id) {
+        logs = logs.filter(function (item) {
+          return item.id !== id;
+        });
+        writeStorage(KEYS.logs, logs);
+        renderLogs();
+      }
+
+      el.pickBtn.addEventListener("click", pickMenu);
+
+      el.menuForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        addMenu(el.menuInput.value);
+      });
+
+      el.ratingGroup.addEventListener("click", function (e) {
+        const btn = e.target.closest(".rating-btn");
+        if (!btn) return;
+        selectedScore = Number(btn.getAttribute("data-score"));
+        renderRatingButtons();
+      });
+
+      el.logNoteInput.addEventListener("input", function () {
+        el.noteCount.textContent = el.logNoteInput.value.length + " / " + MAX_NOTE_LEN + "자";
+      });
+
+      el.logForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        saveLog(el.logMenuInput.value, el.logNoteInput.value, selectedScore);
+      });
+
+      renderLastHint();
+      renderMenus();
+      renderRatingButtons();
+      renderLogs();
+    })();
+  </script>
+</body>
+</html>
